@@ -402,7 +402,7 @@
             text-decoration: underline;
         }
         .watermark-placeholder-box {
-            margin-top: 8px;
+            margin-top: 10px;
             padding: 10px 14px;
             border: 1px dashed #adb5bd;
             border-radius: 4px;
@@ -411,9 +411,35 @@
             color: #495057;
             display: flex;
             justify-content: space-between;
+            align-items: flex-start;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .forensics-subcard {
+            margin-top: 8px;
+            padding: 10px 14px;
+            border: 1px solid #d0d7de;
+            border-left: 3px solid var(--utica-blue);
+            border-radius: 4px;
+            background: #ffffff;
+            font-size: 13px;
+            color: #333;
+        }
+        .forensics-subcard-header {
+            display: flex;
+            justify-content: space-between;
             align-items: center;
             flex-wrap: wrap;
             gap: 8px;
+            margin-bottom: 6px;
+        }
+        .forensics-meta-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px 14px;
+            font-size: 12.5px;
+            color: #495057;
+            margin-top: 6px;
         }
         .batch-ref-notice {
             background-color: #fff8e6;
@@ -482,7 +508,7 @@
     <div class="header-bar">
         <div class="header-title-group">
             <h1>Formative Technical Document Analytics</h1>
-            <div class="last-updated-badge">Last Updated: December 1, 2026 (AI Disclosure, Reference &amp; URL Verification Layer)</div>
+            <div class="last-updated-badge">Last Updated: December 1, 2026 (AI Disclosure, Reference, URL &amp; C2PA/Hidden-Signal Forensics Layer)</div>
         </div>
         <a href="https://github.com/securemindorg/Utica-Document-Analysis" target="_blank" rel="noopener noreferrer" class="github-btn">
             <svg viewBox="0 0 24 24">
@@ -777,19 +803,115 @@ function detectAIUrlIndicators(text, extraLinks = []) {
     };
 }
 
+function detectHiddenUnicodeAndHomoglyphs(text) {
+    if (!text) {
+        return {
+            hasSignals: false,
+            highSignalCount: 0,
+            whitespaceArtifactCount: 0,
+            homoglyphWords: [],
+            findings: []
+        };
+    }
+
+    const findings = [];
+    let highSignalCount = 0;
+    let whitespaceArtifactCount = 0;
+
+    // 1. Zero-width, invisible formatting, soft hyphens, and Unicode tag-block characters
+    const invisiblePatterns = [
+        { name: 'Zero-Width Space (U+200B)', regex: /\u200B/g, severity: 'high' },
+        { name: 'Zero-Width Non-Joiner (U+200C)', regex: /\u200C/g, severity: 'high' },
+        { name: 'Zero-Width Joiner (U+200D)', regex: /\u200D/g, severity: 'high' },
+        { name: 'Word Joiner (U+2060)', regex: /\u2060/g, severity: 'high' },
+        { name: 'Zero-Width No-Break Space / BOM (U+FEFF)', regex: /\uFEFF/g, severity: 'high' },
+        { name: 'Soft Hyphen (U+00AD)', regex: /\u00AD/g, severity: 'high' },
+        { name: 'Bidirectional Override / Control Marks (U+200E–U+202E)', regex: /[\u200E\u200F\u202A-\u202E\u2066-\u2069]/g, severity: 'high' },
+        { name: 'Unicode Tag Block Steganography (U+E0000–U+E007F)', regex: /\uDB40[\uDC00-\uDC7F]/g, severity: 'high' }
+    ];
+
+    invisiblePatterns.forEach(p => {
+        const matches = text.match(p.regex);
+        if (matches && matches.length > 0) {
+            highSignalCount += matches.length;
+            findings.push({
+                type: 'Invisible Character',
+                severity: 'warn',
+                detail: `${p.name}: ${matches.length} occurrence(s) detected.`
+            });
+        }
+    });
+
+    // 2. Unusual rich-text / LLM copy-paste whitespace artifacts (e.g., Narrow No-Break Space U+202F)
+    const spacePatterns = [
+        { name: 'Narrow No-Break Space (U+202F)', regex: /\u202F/g },
+        { name: 'Thin / Hair / Typographic Spaces (U+2002–U+200A)', regex: /[\u2002-\u200A]/g }
+    ];
+
+    spacePatterns.forEach(p => {
+        const matches = text.match(p.regex);
+        if (matches && matches.length > 0) {
+            whitespaceArtifactCount += matches.length;
+            findings.push({
+                type: 'Unusual Whitespace',
+                severity: 'info',
+                detail: `${p.name}: ${matches.length} occurrence(s) (can appear from LLM web copy-paste or desktop publishing software).`
+            });
+        }
+    });
+
+    // 3. Mixed-script Latin + Cyrillic/Greek homoglyph substitutions inside single tokens
+    const rawTokens = text.split(/\s+/).filter(Boolean);
+    const homoglyphWords = [];
+    const seenHomoglyphs = new Set();
+    const cyrillicConfusable = /[\u0430\u0435\u043E\u0440\u0441\u0443\u0445\u0456\u0458\u0410\u0412\u0415\u041A\u041C\u041D\u041E\u0420\u0421\u0422\u0425]/;
+    const greekConfusable = /[\u0391\u0392\u0395\u0396\u0397\u0399\u039A\u039C\u039D\u039F\u03A1\u03A4\u03A5\u03A7\u03BF\u03B1\u03B5\u03B9]/;
+
+    for (const rawTok of rawTokens) {
+        const cleanTok = rawTok.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '');
+        if (!cleanTok || cleanTok.length < 2) continue;
+        const hasLatin = /[A-Za-z]/.test(cleanTok);
+        if (hasLatin && (cyrillicConfusable.test(cleanTok) || greekConfusable.test(cleanTok))) {
+            const key = cleanTok.toLowerCase();
+            if (!seenHomoglyphs.has(key)) {
+                seenHomoglyphs.add(key);
+                homoglyphWords.push(cleanTok);
+            }
+        }
+    }
+
+    if (homoglyphWords.length > 0) {
+        highSignalCount += homoglyphWords.length;
+        findings.push({
+            type: 'Homoglyph Substitution',
+            severity: 'danger',
+            detail: `${homoglyphWords.length} mixed-script token(s) combining Latin with Cyrillic/Greek lookalike letters (e.g., ${homoglyphWords.slice(0, 5).join(', ')}).`
+        });
+    }
+
+    return {
+        hasSignals: findings.length > 0,
+        highSignalCount,
+        whitespaceArtifactCount,
+        homoglyphWords: homoglyphWords.slice(0, 10),
+        findings
+    };
+}
+
 function getWatermarkPlaceholderStatus() {
     return {
-        status: 'Placeholder — Module Pending Integration',
+        status: 'Pending — Provider Keys Not Public',
         active: false,
+        explanation: 'Statistical LLM text watermarks (such as Google SynthID-Text, OpenAI textGrain, and Anthropic text provenance) rely on private model keys and gated server-side APIs. Until public-key or client-side verification standards are released, running provider detectors would require transmitting student text to external servers (conflicting with 100% client-side FERPA processing).',
         plannedChecks: [
-            'Statistical green-list / red-list token distribution watermark verification',
-            'Invisible Unicode / zero-width character steganography inspection',
-            'Cryptographic provenance & C2PA metadata signature check'
+            'OpenAI textGrain statistical text watermark API (currently researcher/org gated)',
+            'Google SynthID-Text public verification (currently public only for image/audio/video)',
+            'Anthropic / future open-key asymmetric text watermark standards'
         ]
     };
 }
 
-function analyzeDocument(text, fileName = "Pasted Text", extraLinks = []) {
+function analyzeDocument(text, fileName = "Pasted Text", extraLinks = [], fileForensics = null) {
     const sentences = text.split(/[.!?]+/).map(s => s.trim()).filter(Boolean);
     const words = text.split(/\s+/).map(w => w.replace(/[^\w]/g, '').toLowerCase()).filter(Boolean);
 
@@ -855,10 +977,25 @@ function analyzeDocument(text, fileName = "Pasted Text", extraLinks = []) {
         secondaryBadgeClass = "status-review";
     }
 
-    // New Exploratory Layer Features
+    // Exploratory Layer Features
     const aiDisclosure = detectAIDisclosureStatement(text);
     const aiUrlIndicators = detectAIUrlIndicators(text, extraLinks);
+    const textForensics = detectHiddenUnicodeAndHomoglyphs(text);
+    const normalizedFileForensics = fileForensics || {
+        sourceType: 'pasted-text',
+        metadata: {},
+        c2paFindings: [],
+        hiddenFormattingFlags: [],
+        aiMetadataFlags: [],
+        embeddedImagesScanned: 0
+    };
     const watermarkPlaceholder = getWatermarkPlaceholderStatus();
+
+    const totalForensicAlerts =
+        textForensics.findings.length +
+        normalizedFileForensics.c2paFindings.length +
+        normalizedFileForensics.hiddenFormattingFlags.length +
+        normalizedFileForensics.aiMetadataFlags.length;
 
     return {
         fileName,
@@ -886,6 +1023,9 @@ function analyzeDocument(text, fileName = "Pasted Text", extraLinks = []) {
         isSyntheticPattern,
         aiDisclosure,
         aiUrlIndicators,
+        textForensics,
+        fileForensics: normalizedFileForensics,
+        totalForensicAlerts,
         watermarkPlaceholder
     };
 }
@@ -1332,11 +1472,82 @@ async function runSingleDocReferenceValidation() {
     runBtn.disabled = false;
 }
 
-async function extractDocxHyperlinks(arrayBuffer) {
+function scanBinaryForC2PAAndProvenance(uint8Array, assetLabel) {
+    // Decode latin1 chunks safely (cap scan window to first 512KB + last 128KB per asset for speed)
+    const decodeSlice = (bytes) => {
+        let out = '';
+        const chunk = 16384;
+        for (let i = 0; i < bytes.length; i += chunk) {
+            out += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+        }
+        return out;
+    };
+
+    let textView = '';
+    if (uint8Array.length <= 655360) {
+        textView = decodeSlice(uint8Array);
+    } else {
+        textView = decodeSlice(uint8Array.subarray(0, 524288)) + '\n' + decodeSlice(uint8Array.subarray(uint8Array.length - 131072));
+    }
+
+    const signals = [];
+    const hasC2PA = /c2pa(?:\.actions|\.assertions|\.signature|\.claim)?|jumb[\s\S]{0,40}c2pa|contentcredentials\.org/i.test(textView);
+    const hasTrainedAlg = /trainedAlgorithmicMedia|compositeWithTrainedAlgorithmicMedia/i.test(textView);
+
+    if (hasC2PA || hasTrainedAlg) {
+        const providerHits = [];
+        if (/openai|chatgpt|dall-?e/i.test(textView)) providerHits.push('OpenAI / ChatGPT');
+        if (/google|imagen|deepmind|synthid/i.test(textView)) providerHits.push('Google / DeepMind');
+        if (/adobe\s*firefly|firefly/i.test(textView)) providerHits.push('Adobe Firefly');
+        if (/midjourney/i.test(textView)) providerHits.push('Midjourney');
+        if (/stability\.ai|stable\s*diffusion/i.test(textView)) providerHits.push('Stability AI');
+        if (/microsoft|bing\s*image|copilot/i.test(textView)) providerHits.push('Microsoft');
+
+        const details = [];
+        if (hasC2PA) details.push('C2PA Content Credentials manifest');
+        if (hasTrainedAlg) details.push('IPTC trainedAlgorithmicMedia AI-generated assertion');
+        if (providerHits.length > 0) details.push(`Provider tag: ${providerHits.join(', ')}`);
+
+        signals.push({
+            asset: assetLabel,
+            detail: details.join(' · ')
+        });
+    } else {
+        // Fallback: check XMP / PNG tEXt metadata for common AI image generators
+        const genMatch = textView.match(/\b(Made with Google AI|Generated by OpenAI|DALL-E|Adobe Firefly|Midjourney|Stable Diffusion|ComfyUI|Automatic1111)\b/i);
+        if (genMatch) {
+            signals.push({
+                asset: assetLabel,
+                detail: `Embedded AI image generator metadata marker ("${genMatch[1]}")`
+            });
+        }
+    }
+
+    return signals;
+}
+
+function getXmlTagText(xml, tagName) {
+    const rx = new RegExp(`<${tagName}[^>]*>([\\s\\S]*?)<\\/${tagName}>`, 'i');
+    const m = xml.match(rx);
+    return m ? m[1].replace(/<[^>]+>/g, '').trim() : '';
+}
+
+async function extractDocxForensicsAndLinks(arrayBuffer) {
     const links = [];
-    if (!window.JSZip) return links;
+    const forensics = {
+        sourceType: 'docx',
+        metadata: {},
+        c2paFindings: [],
+        hiddenFormattingFlags: [],
+        aiMetadataFlags: [],
+        embeddedImagesScanned: 0
+    };
+
+    if (!window.JSZip) return { links, forensics };
     try {
         const zip = await JSZip.loadAsync(arrayBuffer);
+
+        // 1. Embedded hyperlinks
         const relFiles = Object.keys(zip.files).filter(name => name.startsWith('word/_rels/') && name.endsWith('.rels'));
         for (const relPath of relFiles) {
             const xml = await zip.files[relPath].async('string');
@@ -1347,26 +1558,161 @@ async function extractDocxHyperlinks(arrayBuffer) {
                 links.push({ url: decoded, location: 'DOCX Embedded Hyperlink' });
             }
         }
+
+        // 2. Document core & app metadata
+        const aiMetaRegex = /\b(chatgpt|openai|claude|anthropic|gemini|copilot|perplexity|deepseek|jasper|quillbot|grammarly)\b/i;
+        if (zip.files['docProps/core.xml']) {
+            const coreXml = await zip.files['docProps/core.xml'].async('string');
+            const creator = getXmlTagText(coreXml, 'dc:creator');
+            const lastModifiedBy = getXmlTagText(coreXml, 'cp:lastModifiedBy');
+            const created = getXmlTagText(coreXml, 'dcterms:created');
+            const modified = getXmlTagText(coreXml, 'dcterms:modified');
+            if (creator) forensics.metadata.creator = creator;
+            if (lastModifiedBy) forensics.metadata.lastModifiedBy = lastModifiedBy;
+            if (created) forensics.metadata.created = created.slice(0, 10);
+            if (modified) forensics.metadata.modified = modified.slice(0, 10);
+        }
+        if (zip.files['docProps/app.xml']) {
+            const appXml = await zip.files['docProps/app.xml'].async('string');
+            const application = getXmlTagText(appXml, 'Application');
+            const totalTime = getXmlTagText(appXml, 'TotalTime');
+            if (application) forensics.metadata.application = application;
+            if (totalTime && /^\d+$/.test(totalTime)) forensics.metadata.editingMinutes = `${totalTime} min`;
+        }
+
+        Object.entries(forensics.metadata).forEach(([k, v]) => {
+            if (aiMetaRegex.test(String(v))) {
+                forensics.aiMetadataFlags.push(`Document metadata field "${k}" references an AI tool: "${v}"`);
+            }
+        });
+
+        // 3. Embedded images (word/media/*) scanned for C2PA Content Credentials & AI generator tags
+        const mediaFiles = Object.keys(zip.files).filter(name =>
+            name.startsWith('word/media/') && /\.(png|jpe?g|webp|avif|tiff?)$/i.test(name)
+        );
+        forensics.embeddedImagesScanned = mediaFiles.length;
+        for (const mediaPath of mediaFiles) {
+            const bytes = await zip.files[mediaPath].async('uint8array');
+            const hits = scanBinaryForC2PAAndProvenance(bytes, mediaPath.split('/').pop());
+            forensics.c2paFindings.push(...hits);
+        }
+
+        // 4. Hidden text & evasion formatting checks inside word/document.xml
+        if (zip.files['word/document.xml']) {
+            const docXml = await zip.files['word/document.xml'].async('string');
+            const runs = docXml.match(/<w:r\b[\s\S]*?<\/w:r>/g) || [];
+            let whiteRuns = 0;
+            let vanishRuns = 0;
+            let microFontRuns = 0;
+            const sampleSnippets = [];
+
+            for (const run of runs) {
+                const textMatches = run.match(/<w:t[^>]*>([\s\S]*?)<\/w:t>/g);
+                if (!textMatches) continue;
+                const runText = textMatches.map(t => t.replace(/<[^>]+>/g, '')).join('').trim();
+                if (runText.length < 3) continue;
+
+                const rPrMatch = run.match(/<w:rPr>[\s\S]*?<\/w:rPr>/);
+                if (!rPrMatch) continue;
+                const rPr = rPrMatch[0];
+
+                let flagged = false;
+                if (/<w:vanish(?:\s*\/>|\s+w:val="(?:1|true|on)")/i.test(rPr)) {
+                    vanishRuns++;
+                    flagged = true;
+                }
+                if (/<w:color\s+[^>]*w:val="FFFFFF"/i.test(rPr) && !/<w:shd\b/i.test(rPr)) {
+                    whiteRuns++;
+                    flagged = true;
+                }
+                const szMatch = rPr.match(/<w:sz\s+[^>]*w:val="(\d+)"/i);
+                if (szMatch && parseInt(szMatch[1], 10) <= 6) {
+                    // OOXML half-points: <= 6 means <= 3pt font
+                    microFontRuns++;
+                    flagged = true;
+                }
+
+                if (flagged && sampleSnippets.length < 2) {
+                    sampleSnippets.push(runText.length > 90 ? runText.slice(0, 87) + '...' : runText);
+                }
+            }
+
+            if (vanishRuns > 0) {
+                forensics.hiddenFormattingFlags.push(`Hidden text property (<w:vanish/>) detected in ${vanishRuns} run(s).`);
+            }
+            if (whiteRuns > 0) {
+                forensics.hiddenFormattingFlags.push(`White-colored text (#FFFFFF without background shading) detected in ${whiteRuns} run(s) — verify whether intentional (e.g., cover/table header) or hidden prompt/evasion text.`);
+            }
+            if (microFontRuns > 0) {
+                forensics.hiddenFormattingFlags.push(`Microscopic font size (≤ 3pt) detected in ${microFontRuns} run(s).`);
+            }
+            if (sampleSnippets.length > 0 && forensics.hiddenFormattingFlags.length > 0) {
+                forensics.hiddenFormattingFlags.push(`Sample hidden/micro-formatted text: "${sampleSnippets.join('" | "')}"`);
+            }
+        }
     } catch (err) {
         // Non-fatal: continue with raw text extraction
     }
-    return links;
+    return { links, forensics };
 }
 
 async function extractDocumentDataFromBuffer(arrayBuffer, ext) {
     if (ext === 'txt') {
         const decoder = new TextDecoder('utf-8');
-        return { text: decoder.decode(arrayBuffer), links: [] };
+        return {
+            text: decoder.decode(arrayBuffer),
+            links: [],
+            forensics: {
+                sourceType: 'txt',
+                metadata: {},
+                c2paFindings: [],
+                hiddenFormattingFlags: [],
+                aiMetadataFlags: [],
+                embeddedImagesScanned: 0
+            }
+        };
     } else if (ext === 'docx') {
         if (!window.mammoth) throw new Error("Mammoth library failed to load.");
         const result = await mammoth.extractRawText({ arrayBuffer: arrayBuffer });
-        const links = await extractDocxHyperlinks(arrayBuffer);
-        return { text: result.value, links };
+        const { links, forensics } = await extractDocxForensicsAndLinks(arrayBuffer);
+        return { text: result.value, links, forensics };
     } else if (ext === 'pdf') {
         if (!window.pdfjsLib) throw new Error("PDF.js library failed to load.");
-        const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+        const pdfBytes = new Uint8Array(arrayBuffer);
+        const pdf = await pdfjsLib.getDocument({ data: pdfBytes.slice() }).promise;
         let extractedText = "";
         const links = [];
+        const forensics = {
+            sourceType: 'pdf',
+            metadata: {},
+            c2paFindings: [],
+            hiddenFormattingFlags: [],
+            aiMetadataFlags: [],
+            embeddedImagesScanned: 0
+        };
+
+        try {
+            const meta = await pdf.getMetadata();
+            if (meta && meta.info) {
+                if (meta.info.Author) forensics.metadata.creator = String(meta.info.Author);
+                if (meta.info.Creator) forensics.metadata.application = String(meta.info.Creator);
+                if (meta.info.Producer) forensics.metadata.producer = String(meta.info.Producer);
+                if (meta.info.Subject) forensics.metadata.subject = String(meta.info.Subject);
+            }
+            const aiMetaRegex = /\b(chatgpt|openai|claude|anthropic|gemini|copilot|perplexity|deepseek|jasper|quillbot|grammarly)\b/i;
+            Object.entries(forensics.metadata).forEach(([k, v]) => {
+                if (aiMetaRegex.test(String(v))) {
+                    forensics.aiMetadataFlags.push(`PDF metadata field "${k}" references an AI tool: "${v}"`);
+                }
+            });
+        } catch (metaErr) {
+            // Non-fatal metadata error
+        }
+
+        // Scan raw PDF container for embedded C2PA / trainedAlgorithmicMedia provenance tags
+        const pdfC2paHits = scanBinaryForC2PAAndProvenance(pdfBytes, 'PDF Embedded Stream / Image');
+        forensics.c2paFindings.push(...pdfC2paHits);
+
         for (let i = 1; i <= pdf.numPages; i++) {
             const page = await pdf.getPage(i);
             const content = await page.getTextContent();
@@ -1384,7 +1730,7 @@ async function extractDocumentDataFromBuffer(arrayBuffer, ext) {
                 // Ignore annotation extraction errors on individual pages
             }
         }
-        return { text: extractedText, links };
+        return { text: extractedText, links, forensics };
     }
     throw new Error(`Unsupported file type: .${ext}`);
 }
@@ -1424,7 +1770,7 @@ async function processZipArchive(zipFile) {
         try {
             const arrayBuffer = await entry.async('arraybuffer');
             const extracted = await extractDocumentDataFromBuffer(arrayBuffer, ext);
-            const res = analyzeDocument(extracted.text, fileName, extracted.links);
+            const res = analyzeDocument(extracted.text, fileName, extracted.links, extracted.forensics);
             res.studentName = studentName;
             results.push(res);
         } catch (err) {
@@ -1449,7 +1795,7 @@ async function processInput() {
 
     try {
         if (pastedText.length > 0) {
-            const res = analyzeDocument(pastedText, "Pasted Text", []);
+            const res = analyzeDocument(pastedText, "Pasted Text", [], null);
             renderCard(res);
         } else if (fileInput.files.length > 0) {
             const file = fileInput.files[0];
@@ -1463,7 +1809,7 @@ async function processInput() {
 
             const arrayBuffer = await file.arrayBuffer();
             const extracted = await extractDocumentDataFromBuffer(arrayBuffer, ext);
-            const res = analyzeDocument(extracted.text, file.name, extracted.links);
+            const res = analyzeDocument(extracted.text, file.name, extracted.links, extracted.forensics);
             renderCard(res);
         } else {
             throw new Error("Please paste text into the box or select a file to analyze.");
@@ -1525,8 +1871,62 @@ function renderCard(res) {
         ? `<span class="status-badge status-info">${detectedRefEntries.length} Reference(s) Extracted — Ready to Verify</span>`
         : `<span class="status-badge status-muted">No References Auto-Detected (Manual Paste Available)</span>`;
 
-    // 4. Watermark Placeholder HTML
+    // 4. Watermark & Client-Side Provenance / Forensics HTML
     const wm = res.watermarkPlaceholder;
+    const tf = res.textForensics;
+    const ff = res.fileForensics;
+
+    const forensicsBadge = res.totalForensicAlerts > 0
+        ? `<span class="status-badge ${tf.homoglyphWords.length > 0 || ff.c2paFindings.length > 0 || ff.hiddenFormattingFlags.length > 0 || ff.aiMetadataFlags.length > 0 ? 'status-warning' : 'status-info'}">${res.totalForensicAlerts} Signal(s) Noted</span>`
+        : `<span class="status-badge status-normal">No Hidden / Provenance Signals Found</span>`;
+
+    const forensicItems = [];
+    tf.findings.forEach(item => {
+        const isDanger = item.severity === 'danger';
+        forensicItems.push(`
+            <li class="snippet-item ${isDanger ? 'alert-item' : ''}">
+                <span class="snippet-tag ${isDanger ? 'danger-tag' : ''}">${escapeHtml(item.type)}</span>
+                ${escapeHtml(item.detail)}
+            </li>
+        `);
+    });
+    ff.c2paFindings.forEach(item => {
+        forensicItems.push(`
+            <li class="snippet-item alert-item">
+                <span class="snippet-tag danger-tag">C2PA / Image Provenance</span>
+                <strong>${escapeHtml(item.asset)}:</strong> ${escapeHtml(item.detail)}
+            </li>
+        `);
+    });
+    ff.hiddenFormattingFlags.forEach(flag => {
+        forensicItems.push(`
+            <li class="snippet-item alert-item">
+                <span class="snippet-tag danger-tag">Hidden Formatting</span>
+                ${escapeHtml(flag)}
+            </li>
+        `);
+    });
+    ff.aiMetadataFlags.forEach(flag => {
+        forensicItems.push(`
+            <li class="snippet-item alert-item">
+                <span class="snippet-tag danger-tag">File Metadata</span>
+                ${escapeHtml(flag)}
+            </li>
+        `);
+    });
+
+    const metaEntries = Object.entries(ff.metadata || {}).filter(([, v]) => v);
+    const metaSummaryHtml = (ff.sourceType === 'docx' || ff.sourceType === 'pdf')
+        ? `<div class="forensics-meta-grid">
+            <span><strong>Source:</strong> ${escapeHtml(ff.sourceType.toUpperCase())}</span>
+            ${ff.sourceType === 'docx' ? `<span><strong>Embedded Images Scanned (C2PA):</strong> ${ff.embeddedImagesScanned}</span>` : `<span><strong>PDF Container Scanned for C2PA:</strong> Yes</span>`}
+            ${metaEntries.map(([k, v]) => `<span><strong>${escapeHtml(k)}:</strong> ${escapeHtml(v)}</span>`).join('')}
+           </div>`
+        : `<div class="forensics-meta-grid"><span><strong>Source:</strong> Plain / Pasted Text (upload .docx or .pdf to also scan embedded C2PA images, hidden formatting, and file metadata)</span></div>`;
+
+    const forensicFindingsHtml = forensicItems.length > 0
+        ? `<ul class="snippet-list">${forensicItems.join('')}</ul>`
+        : '';
 
     const html = `
         <div class="results-card">
@@ -1634,16 +2034,28 @@ function renderCard(res) {
 
             <div class="metric-row" style="background-color: #fffdf5;">
                 <div class="metric-label">
-                    AI Watermark Detection: <span class="status-badge status-muted">${escapeHtml(wm.status)}</span>
+                    AI Watermark, Provenance &amp; Hidden-Signal Forensics: ${forensicsBadge}
                 </div>
                 <div class="metric-explanation">
-                    Reserved hook for future cryptographic and statistical watermark verification. No watermark check is currently executed on submitted text.
+                    Separates <strong>active 100% client-side forensic checks</strong> (invisible Unicode characters, unusual copy-paste whitespace, Cyrillic/Greek homoglyphs, DOCX/PDF C2PA image Content Credentials, hidden/white/micro-font text, and file metadata) from <strong>statistical LLM text watermarks</strong> that remain gated by model providers.
+                </div>
+                <div class="forensics-subcard">
+                    <div class="forensics-subcard-header">
+                        <strong>Part A — Active Client-Side Hidden Character, C2PA &amp; Metadata Scan</strong>
+                        <span class="status-badge status-normal">Active (100% Client-Side)</span>
+                    </div>
+                    ${metaSummaryHtml}
+                    ${forensicFindingsHtml || '<div style="margin-top:6px; font-size:12.5px; color:#2b6cb0;">No invisible Unicode characters, homoglyphs, hidden formatting runs, AI metadata markers, or embedded C2PA AI image credentials detected.</div>'}
                 </div>
                 <div class="watermark-placeholder-box">
-                    <div>
-                        <strong>Planned Capabilities:</strong> ${wm.plannedChecks.map(c => escapeHtml(c)).join(' · ')}
+                    <div style="flex: 1; min-width: 240px;">
+                        <strong>Part B — Statistical LLM Text Watermark Detection (SynthID-Text / textGrain):</strong>
+                        <div style="margin-top: 4px; line-height: 1.4;">${escapeHtml(wm.explanation)}</div>
+                        <div style="margin-top: 6px; font-size: 12px; color: #6c757d;">
+                            <strong>Tracked Provider Standards:</strong> ${wm.plannedChecks.map(c => escapeHtml(c)).join(' · ')}
+                        </div>
                     </div>
-                    <span class="status-badge status-muted">Coming Soon</span>
+                    <span class="status-badge status-muted">${escapeHtml(wm.status)}</span>
                 </div>
             </div>
 
@@ -1695,7 +2107,7 @@ function renderBatchMatrix(batchData) {
     const html = `
         <div class="batch-summary-container">
             <div class="batch-ref-notice">
-                <strong>Moodle ZIP Batch Notice — Reference Validation Excluded:</strong> Automated Crossref reference validation is intentionally omitted from Moodle ZIP batch summaries to preserve 100% client-side FERPA batch processing and respect external API rate limits. <strong>If you want to run Reference Validation, please upload or paste each paper individually on a per-document basis.</strong> (Client-side AI Disclosure and AI URL indicator scans are still included below.)
+                <strong>Moodle ZIP Batch Notice — Reference Validation Excluded:</strong> Automated Crossref reference validation is intentionally omitted from Moodle ZIP batch summaries to preserve 100% client-side FERPA batch processing and respect external API rate limits. <strong>If you want to run Reference Validation, please upload or paste each paper individually on a per-document basis.</strong> (Client-side AI Disclosure, AI URL indicator, and Hidden Character / C2PA Forensics scans are still included below.)
             </div>
 
             <div class="chart-card">
@@ -1720,6 +2132,7 @@ function renderBatchMatrix(batchData) {
                                 <th>AI Tropes</th>
                                 <th>AI Disclosure</th>
                                 <th>AI URL Flags</th>
+                                <th>Hidden / C2PA</th>
                                 <th>Sentence Var (σ²)</th>
                                 <th>Flesch Ease</th>
                                 <th>Em-Dashes</th>
@@ -1738,6 +2151,7 @@ function renderBatchMatrix(batchData) {
                                     <td>${r.totalAiSignsCount}</td>
                                     <td>${r.aiDisclosure.detected ? '<span class="status-badge status-info">Detected</span>' : 'None'}</td>
                                     <td>${r.aiUrlIndicators.detected ? `<span class="status-badge status-danger">${r.aiUrlIndicators.flaggedUrls.length} Flagged</span>` : 'None'}</td>
+                                    <td>${r.totalForensicAlerts > 0 ? `<span class="status-badge status-warning">${r.totalForensicAlerts} Signal(s)</span>` : 'None'}</td>
                                     <td>${r.sentVar}</td>
                                     <td>${r.fleschEase}</td>
                                     <td>${r.emDashes}</td>
