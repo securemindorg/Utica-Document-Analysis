@@ -8,7 +8,7 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
     <style>
         :root {
             --utica-blue: #002D62;
@@ -21,7 +21,6 @@
             --metric-normal: #002D62;
             --metric-warning: #E85523;
         }
-
         body {
             font-family: Arial, sans-serif;
             margin: 0;
@@ -54,8 +53,8 @@
             align-items: flex-start;
             gap: 6px;
         }
-        h1 { 
-            margin: 0; 
+        h1 {
+            margin: 0;
             color: var(--utica-blue);
             font-size: 26px;
         }
@@ -91,7 +90,6 @@
             width: 18px;
             height: 18px;
         }
-        
         .notice-header {
             background-color: var(--utica-light-blue);
             border-left: 4px solid var(--utica-blue);
@@ -119,7 +117,6 @@
         .notice-header li:last-child {
             margin-bottom: 0;
         }
-
         .input-section { margin-bottom: 25px; }
         label { font-weight: bold; display: block; margin-bottom: 8px; color: var(--utica-blue); }
         textarea {
@@ -177,7 +174,10 @@
             transition: background-color 0.2s ease;
         }
         button:hover { background-color: var(--utica-orange-hover); }
-        
+        button:disabled {
+            opacity: 0.55;
+            cursor: not-allowed;
+        }
         .results-card {
             margin-top: 30px;
             border: 1px solid #d0d7de;
@@ -192,6 +192,8 @@
             display: flex;
             justify-content: space-between;
             align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
         }
         .card-header h2 { margin: 0; font-size: 18px; color: #ffffff; }
         .section-title {
@@ -230,9 +232,8 @@
             font-size: 13.5px;
             color: #555;
             margin-top: 4px;
-            line-height: 1.4;
+            line-height: 1.45;
         }
-        
         .status-badge {
             padding: 4px 10px;
             border-radius: 12px;
@@ -244,9 +245,186 @@
         }
         .status-normal { background-color: #28a745; color: #fff; }
         .status-review { background-color: var(--utica-orange); color: #fff; }
+        .status-info { background-color: var(--utica-blue); color: #fff; }
+        .status-muted { background-color: #6c757d; color: #fff; }
+        .status-warning { background-color: #d97706; color: #fff; }
+        .status-danger { background-color: #dc3545; color: #fff; }
 
-        .error-msg { color: #dc3545; font-weight: bold; margin-top: 10px; background: #f8d7da; padding: 10px; border-radius: 4px; display: none; }
-
+        .error-msg {
+            color: #dc3545;
+            font-weight: bold;
+            margin-top: 10px;
+            background: #f8d7da;
+            padding: 10px;
+            border-radius: 4px;
+            display: none;
+        }
+        .snippet-list {
+            margin: 8px 0 0 0;
+            padding: 0;
+            list-style: none;
+        }
+        .snippet-item {
+            background: #ffffff;
+            border: 1px solid #e6d8a8;
+            border-left: 3px solid var(--utica-blue);
+            padding: 8px 10px;
+            margin-top: 6px;
+            border-radius: 4px;
+            font-size: 13px;
+            color: #333;
+            word-break: break-word;
+        }
+        .snippet-item.alert-item {
+            border-left-color: #dc3545;
+            background: #fff5f5;
+            border-color: #f5c2c7;
+        }
+        .snippet-tag {
+            display: inline-block;
+            font-size: 11px;
+            font-weight: bold;
+            text-transform: uppercase;
+            padding: 2px 6px;
+            border-radius: 3px;
+            background: var(--utica-light-blue);
+            color: var(--utica-blue);
+            margin-right: 6px;
+        }
+        .snippet-tag.danger-tag {
+            background: #f8d7da;
+            color: #842029;
+        }
+        .inline-action-bar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 10px;
+            margin-top: 10px;
+        }
+        .secondary-btn {
+            background-color: var(--utica-blue);
+            color: #fff;
+            width: auto;
+            margin-top: 0;
+            padding: 8px 16px;
+            font-size: 13.5px;
+        }
+        .secondary-btn:hover { background-color: var(--utica-blue-hover); }
+        .ghost-btn {
+            background-color: #eef4fb;
+            color: var(--utica-blue);
+            border: 1px solid #b8cce4;
+            width: auto;
+            margin-top: 0;
+            padding: 7px 14px;
+            font-size: 13px;
+        }
+        .ghost-btn:hover { background-color: #dde8f6; }
+        .api-privacy-note {
+            margin-top: 8px;
+            padding: 8px 12px;
+            background: #fff8e6;
+            border: 1px solid #f0d58c;
+            border-radius: 4px;
+            font-size: 12.5px;
+            color: #6b4e00;
+        }
+        .ref-edit-box {
+            margin-top: 10px;
+            display: none;
+        }
+        .ref-edit-box textarea {
+            height: 110px;
+            font-family: monospace;
+            font-size: 12.5px;
+            background: #fff;
+        }
+        .ref-progress-bar {
+            margin-top: 10px;
+            padding: 8px 12px;
+            background: var(--utica-light-blue);
+            border: 1px solid #c6daf2;
+            border-radius: 4px;
+            font-size: 13px;
+            color: var(--utica-blue);
+            font-weight: bold;
+            display: none;
+        }
+        .ref-summary-strip {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 10px;
+        }
+        .ref-results-list {
+            margin-top: 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .ref-card {
+            background: #ffffff;
+            border: 1px solid #d0d7de;
+            border-radius: 5px;
+            padding: 10px 12px;
+            font-size: 13px;
+        }
+        .ref-card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 10px;
+            margin-bottom: 6px;
+        }
+        .ref-card-title {
+            font-weight: bold;
+            color: var(--text-dark);
+            word-break: break-word;
+            flex: 1;
+        }
+        .ref-issues-list {
+            margin: 6px 0 0 0;
+            padding-left: 18px;
+            font-size: 12.5px;
+            color: #444;
+        }
+        .ref-issues-list li.issue-warn { color: #9a3412; }
+        .ref-issues-list li.issue-error { color: #b91c1c; font-weight: bold; }
+        .ref-issues-list li.issue-info { color: #1e40af; }
+        .ref-doi-line {
+            margin-top: 6px;
+            font-size: 12px;
+            color: #555;
+        }
+        .ref-doi-line a {
+            color: var(--utica-blue);
+            text-decoration: underline;
+        }
+        .watermark-placeholder-box {
+            margin-top: 8px;
+            padding: 10px 14px;
+            border: 1px dashed #adb5bd;
+            border-radius: 4px;
+            background: #f8f9fa;
+            font-size: 13px;
+            color: #495057;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .batch-ref-notice {
+            background-color: #fff8e6;
+            border: 1px solid #ffeeba;
+            border-left: 4px solid var(--utica-orange);
+            padding: 12px 16px;
+            border-radius: 4px;
+            font-size: 13.5px;
+            color: #6b4e00;
+            line-height: 1.45;
+        }
         .batch-summary-container {
             margin-top: 30px;
             display: flex;
@@ -304,40 +482,40 @@
     <div class="header-bar">
         <div class="header-title-group">
             <h1>Formative Technical Document Analytics</h1>
-            <div class="last-updated-badge">Last Updated: October 2026 (Exploratory Synthetic Comparison Layer)</div>
+            <div class="last-updated-badge">Last Updated: December 1, 2026 (AI Disclosure, Reference &amp; URL Verification Layer)</div>
         </div>
-        <a href="https://github.com/securemindorg/Utica-Document-Analysis" target="_blank" class="github-btn">
+        <a href="https://github.com/securemindorg/Utica-Document-Analysis" target="_blank" rel="noopener noreferrer" class="github-btn">
             <svg viewBox="0 0 24 24">
                 <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/>
             </svg>
-            GitHub Code & README
+            GitHub Code &amp; README
         </a>
     </div>
-    
-<div class="notice-header">
-    <h3>Important Methodological Notice & Pedagogical Scope</h3>
-    <ul>
-        <li><strong>Mandatory Manual Review Protocol:</strong> All submitted papers MUST still be manually checked and evaluated by an instructor. Analytical outputs from this tool serve solely as supplementary writing metrics and initial exploratory flags.</li>
-        <li><strong>No Absolute or Definitive AI Detection Exists:</strong> Scientifically, there is no such thing as a 100% definitive algorithmic test for AI text generation. Stylometric indicators, burstiness, character entropy, and trope counts can easily produce false positives on human-written work (especially by non-native English speakers or technical writers) or false negatives on edited AI text. Scores must never be used as sole proof or justification for academic dishonesty proceedings.</li>
-        <li><strong>FERPA Compliance & Student Data Privacy:</strong> This tool operates with strict compliance under the Family Educational Rights and Privacy Act (FERPA). Processing occurs 100% client-side directly within your web browser memory. Student submissions, names, and document contents are never transmitted to an external cloud server, saved to a database, or exposed to third-party AI models.</li>
-        <li><strong>Formative Pedagogical Focus:</strong> This utility measures physical stylometric parameters (e.g., readability, sentence length variance, Zipfian distributions) intended to inform writing instruction, clarify academic expectations, and assist students in developing varied, dynamic prose.</li>
-    </ul>
-</div>
+
+    <div class="notice-header">
+        <h3>Important Methodological Notice &amp; Pedagogical Scope</h3>
+        <ul>
+            <li><strong>Mandatory Manual Review Protocol:</strong> All submitted papers MUST still be manually checked and evaluated by an instructor. Analytical outputs from this tool serve solely as supplementary writing metrics and initial exploratory flags.</li>
+            <li><strong>No Absolute or Definitive AI Detection Exists:</strong> Scientifically, there is no such thing as a 100% definitive algorithmic test for AI text generation. Stylometric indicators, burstiness, character entropy, and trope counts can easily produce false positives on human-written work (especially by non-native English speakers or technical writers) or false negatives on edited AI text. Scores must never be used as sole proof or justification for academic dishonesty proceedings.</li>
+            <li><strong>FERPA Compliance &amp; Student Data Privacy:</strong> Core stylometric, AI disclosure, and URL scanning features operate 100% client-side directly within your web browser memory under the Family Educational Rights and Privacy Act (FERPA). Student submissions, names, and paper body text are never transmitted to an external server or third-party AI model. <em>Note:</em> Optional per-document Reference Validation queries the public Crossref API using only extracted bibliographic citations/DOIs when explicitly triggered by the instructor (and is disabled for Moodle ZIP batch uploads).</li>
+            <li><strong>Formative Pedagogical Focus:</strong> This utility measures physical stylometric parameters (e.g., readability, sentence length variance, Zipfian distributions) intended to inform writing instruction, clarify academic expectations, and assist students in developing varied, dynamic prose.</li>
+        </ul>
+    </div>
 
     <p>Paste text below or upload individual documents (<strong>.txt, .pdf, .docx</strong>) or a batch archive (<strong>.zip</strong>).</p>
-    
+
     <div class="input-section">
         <label for="textInput">Option 1: Paste Text</label>
         <textarea id="textInput" placeholder="Paste technical report, section, or assignment text here..."></textarea>
-        
+
         <div class="or-divider">— OR —</div>
-        
+
         <label for="fileInput">Option 2: Upload Document or ZIP (.txt, .pdf, .docx, .zip)</label>
         <div class="file-upload-box">
             <input type="file" id="fileInput" accept=".txt, .pdf, .docx, .zip">
             <button type="button" class="clear-file-btn" onclick="clearSelectedFile()">Clear Selected File</button>
         </div>
-        
+
         <button onclick="processInput()">Run Formative Stylometric Analysis</button>
         <div id="errorMessage" class="error-msg"></div>
     </div>
@@ -351,9 +529,19 @@ if (window.pdfjsLib) {
 }
 
 let activeChart = null;
+let currentSingleDocState = null;
 
 function clearSelectedFile() {
     document.getElementById('fileInput').value = '';
+}
+
+function escapeHtml(str) {
+    return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
 }
 
 function countSyllables(word) {
@@ -387,8 +575,8 @@ function calculateMATTR(words, windowSize = 100) {
     let sumTTR = 0;
     let count = 0;
     for (let i = 0; i <= words.length - windowSize; i++) {
-        const window = words.slice(i, i + windowSize);
-        const unique = new Set(window).size;
+        const windowSlice = words.slice(i, i + windowSize);
+        const unique = new Set(windowSlice).size;
         sumTTR += (unique / windowSize);
         count++;
     }
@@ -396,7 +584,7 @@ function calculateMATTR(words, windowSize = 100) {
 }
 
 function calculateZipfFit(words) {
-    if (words.length < 30) return 0.95; 
+    if (words.length < 30) return 0.95;
     const freqMap = {};
     words.forEach(w => freqMap[w] = (freqMap[w] || 0) + 1);
     const freqs = Object.values(freqMap).sort((a, b) => b - a);
@@ -431,23 +619,193 @@ function calculatePassiveVoice(sentences) {
     return { count, ratio: parseFloat(ratio.toFixed(1)) };
 }
 
-function analyzeDocument(text, fileName = "Pasted Text") {
+function detectAIDisclosureStatement(text) {
+    if (!text) return { detected: false, matches: [] };
+    const matches = [];
+    const seen = new Set();
+
+    const addMatch = (category, snippet) => {
+        const cleaned = snippet.replace(/\s+/g, ' ').trim();
+        if (!cleaned) return;
+        const key = cleaned.toLowerCase().slice(0, 90);
+        if (seen.has(key)) return;
+        seen.add(key);
+        matches.push({
+            category,
+            excerpt: cleaned.length > 260 ? cleaned.slice(0, 257) + '...' : cleaned
+        });
+    };
+
+    // 1. Explicit AI disclosure headings or labeled sections
+    const headingRegex = /(?:^|\n)\s*(?:\d+(?:\.\d+)*\.?\s*)?((?:generative\s+)?(?:ai|artificial\s+intelligence)\s+(?:use\s+)?(?:disclosure|statement|declaration|acknowledg(?:e)?ment|usage|assistance|transparency|attestation|policy)(?:\s+statement)?|(?:disclosure|declaration|statement)\s+(?:of|on)\s+(?:generative\s+)?(?:ai|artificial\s+intelligence)(?:\s+use|\s+usage|\s+assistance)?)\s*:?[ \t]*([^\n]*(?:\n[^\n]{1,220})?)/gim;
+    let hMatch;
+    while ((hMatch = headingRegex.exec(text)) !== null) {
+        const fullBlock = (hMatch[1] + (hMatch[2] ? ': ' + hMatch[2] : '')).trim();
+        addMatch('Disclosure Heading', fullBlock);
+    }
+
+    // 2. Sentence-level disclosure patterns
+    const sentenceChunks = text.split(/(?<=[.!?])\s+|\n+/).map(s => s.trim()).filter(s => s.length >= 20);
+    const aiToolTerms = /\b(chatgpt|gpt[-\s]?[345o]|openai|claude|anthropic|gemini|google\s+bard|copilot|perplexity|deepseek|grok|llama|grammarly(?:\s+go)?|generative\s+ai|gen\s*ai|ai\s+tools?|ai\s+assistant|ai\s+software|ai\s+writing|artificial\s+intelligence|large\s+language\s+models?|llms?)\b/i;
+    const disclosureVerbPatterns = [
+        /\b(i|we|the\s+author(?:s)?|this\s+(?:paper|report|document|assignment|work|manuscript|study))\b.{0,80}\b(used|utilized|utilised|employed|consulted|leveraged|relied\s+on|assisted\s+by|generated\s+(?:with|using|by)|edited\s+(?:with|using|by)|proofread\s+(?:with|using|by)|drafted\s+(?:with|using|by)|brainstormed\s+(?:with|using)|formatted\s+(?:with|using)|disclose(?:s|d)?|acknowledge(?:s|d)?|declare(?:s|d)?)\b/i,
+        /\b(was|were)\s+(?:prepared|drafted|edited|revised|proofread|polished|assisted|generated|created|improved|checked|summarized|translated|formatted)\s+(?:with|using|by)\b/i,
+        /\b(in\s+preparing\s+this|during\s+the\s+preparation\s+of\s+this|for\s+this\s+(?:assignment|paper|report|project|work))\b/i,
+        /\b(no\s+(?:generative\s+)?ai|without\s+(?:the\s+)?use\s+of\s+(?:generative\s+)?ai|did\s+not\s+use\s+(?:any\s+)?(?:generative\s+)?ai)\b/i
+    ];
+
+    for (const sentence of sentenceChunks) {
+        if (!aiToolTerms.test(sentence)) continue;
+        if (disclosureVerbPatterns.some(rx => rx.test(sentence))) {
+            const isNonUse = /\b(no\s+(?:generative\s+)?ai|without\s+(?:the\s+)?use\s+of|did\s+not\s+use)\b/i.test(sentence);
+            addMatch(isNonUse ? 'AI Non-Use Declaration' : 'AI Use Statement', sentence);
+        }
+    }
+
+    return {
+        detected: matches.length > 0,
+        matches: matches.slice(0, 6)
+    };
+}
+
+function locateReferencesSectionStart(text) {
+    if (!text) return -1;
+    const refHeadingRegex = /(?:^|\n)\s*(?:\d+(?:\.\d+)*\.?\s*)?(references|bibliography|works\s+cited|reference\s+list|sources\s+cited)\s*:?\s*(?:\n|$)/gim;
+    let lastMatchIndex = -1;
+    let m;
+    while ((m = refHeadingRegex.exec(text)) !== null) {
+        lastMatchIndex = m.index;
+    }
+    return lastMatchIndex;
+}
+
+function detectAIUrlIndicators(text, extraLinks = []) {
+    const urlRegex = /\b(?:https?:\/\/|www\.)[^\s<>"'\]\)]+/gi;
+    const refStart = locateReferencesSectionStart(text);
+
+    const candidateEntries = [];
+    const seenUrls = new Set();
+
+    const normalizeUrl = (raw) => raw.replace(/[.,;:\)\]]+$/, '').trim();
+
+    if (text) {
+        let m;
+        while ((m = urlRegex.exec(text)) !== null) {
+            const cleaned = normalizeUrl(m[0]);
+            if (!cleaned) continue;
+            const inRefs = refStart !== -1 && m.index >= refStart;
+            const key = cleaned.toLowerCase();
+            if (!seenUrls.has(key)) {
+                seenUrls.add(key);
+                candidateEntries.push({
+                    url: cleaned,
+                    location: inRefs ? 'References Section' : 'Document Text'
+                });
+            }
+        }
+    }
+
+    if (Array.isArray(extraLinks)) {
+        extraLinks.forEach(linkObj => {
+            const rawUrl = typeof linkObj === 'string' ? linkObj : (linkObj && linkObj.url);
+            if (!rawUrl) return;
+            const cleaned = normalizeUrl(rawUrl);
+            const key = cleaned.toLowerCase();
+            if (!seenUrls.has(key)) {
+                seenUrls.add(key);
+                candidateEntries.push({
+                    url: cleaned,
+                    location: (linkObj && linkObj.location) ? linkObj.location : 'Embedded Hyperlink'
+                });
+            }
+        });
+    }
+
+    const aiUrlRules = [
+        {
+            label: 'AI Referral Parameter (utm_source / ref)',
+            regex: /[?&](?:utm_source|utm_medium|utm_campaign|ref|source|src|via)=[^&#]*(?:chatgpt|openai|perplexity|claude|anthropic|gemini|copilot|bing_chat|deepseek|grok|meta_ai|bard|poe\.com)/i
+        },
+        {
+            label: 'ChatGPT / OpenAI Platform URL',
+            regex: /(?:^|\/\/|\.)(?:chatgpt\.com|chat\.openai\.com|openai\.com\/chatgpt|oaiusercontent\.com)(?:\/|\?|$)/i
+        },
+        {
+            label: 'Anthropic Claude URL',
+            regex: /(?:^|\/\/|\.)(?:claude\.ai)(?:\/|\?|$)/i
+        },
+        {
+            label: 'Google Gemini / Bard / NotebookLM URL',
+            regex: /(?:^|\/\/|\.)(?:gemini\.google\.com|bard\.google\.com|notebooklm\.google\.com|aistudio\.google\.com)(?:\/|\?|$)/i
+        },
+        {
+            label: 'Perplexity AI URL',
+            regex: /(?:^|\/\/|\.)(?:perplexity\.ai|pplx\.ai)(?:\/|\?|$)/i
+        },
+        {
+            label: 'Microsoft Copilot URL',
+            regex: /(?:^|\/\/|\.)(?:copilot\.microsoft\.com|bing\.com\/chat)(?:\/|\?|$)/i
+        },
+        {
+            label: 'Other Generative AI Platform URL',
+            regex: /(?:^|\/\/|\.)(?:chat\.deepseek\.com|deepseek\.com|grok\.com|grok\.x\.ai|poe\.com|meta\.ai|character\.ai|you\.com\/search|quillbot\.com|jenni\.ai)(?:\/|\?|$)/i
+        },
+        {
+            label: 'AI Keyword in URL Path / Query',
+            regex: /(?:chatgpt|chat-gpt|openai|perplexity\.ai|claude\.ai)/i
+        }
+    ];
+
+    const flaggedUrls = [];
+    for (const item of candidateEntries) {
+        for (const rule of aiUrlRules) {
+            if (rule.regex.test(item.url)) {
+                flaggedUrls.push({
+                    url: item.url,
+                    reason: rule.label,
+                    location: item.location
+                });
+                break;
+            }
+        }
+    }
+
+    return {
+        detected: flaggedUrls.length > 0,
+        totalUrlsScanned: candidateEntries.length,
+        flaggedUrls
+    };
+}
+
+function getWatermarkPlaceholderStatus() {
+    return {
+        status: 'Placeholder — Module Pending Integration',
+        active: false,
+        plannedChecks: [
+            'Statistical green-list / red-list token distribution watermark verification',
+            'Invisible Unicode / zero-width character steganography inspection',
+            'Cryptographic provenance & C2PA metadata signature check'
+        ]
+    };
+}
+
+function analyzeDocument(text, fileName = "Pasted Text", extraLinks = []) {
     const sentences = text.split(/[.!?]+/).map(s => s.trim()).filter(Boolean);
     const words = text.split(/\s+/).map(w => w.replace(/[^\w]/g, '').toLowerCase()).filter(Boolean);
-    
+
     const totalWords = words.length;
     const totalSentences = sentences.length;
-    
+
     if (totalWords < 30 || totalSentences < 2) {
         throw new Error("Text is too short for a reliable analysis. Please provide at least 30 words and 2 sentences.");
     }
-    
+
     const entropy = calculateShannonEntropy(text);
     const lexDiv = (new Set(words)).size / totalWords;
     const mattr = calculateMATTR(words, 100);
     const zipfFit = calculateZipfFit(words);
     const passiveData = calculatePassiveVoice(sentences);
-    
+
     const lengths = sentences.map(s => s.split(/\s+/).filter(Boolean).length);
     const meanLen = lengths.reduce((a, b) => a + b, 0) / totalSentences;
     const variance = lengths.reduce((a, b) => a + Math.pow(b - meanLen, 2), 0) / totalSentences;
@@ -458,7 +816,7 @@ function analyzeDocument(text, fileName = "Pasted Text") {
 
     const nominalizations = words.filter(w => (w.endsWith('tion') || w.endsWith('ment') || w.endsWith('ance') || w.endsWith('ence')) && w.length > 5);
     const nomRatio = (nominalizations.length / totalWords) * 100;
-    
+
     const complexSentences = sentences.filter(s => s.includes(',') || s.includes(';') || s.includes(' which ') || s.includes(' although ')).length;
     const complexRatio = (complexSentences / totalSentences) * 100;
     const emDashes = (text.match(/—|--/g) || []).length;
@@ -467,7 +825,7 @@ function analyzeDocument(text, fileName = "Pasted Text") {
     const aiTropesRegex = /\b(testament|watershed|vital role|delve|beacon|paradigm shift|myriad|tapestry|plethora|crucial role|serves as)\b/gi;
     const negativeParallelismRegex = /\bnot\s+(just|only)\b.*?\b(but\s+also|but)\b/gi;
     const trailingParticipleRegex = /,\s+(highlighting|emphasizing|ensuring|fostering|showcasing|underscoring|bridging|serving|paving)\b/gi;
-    
+
     const tropeMatches = (text.match(aiTropesRegex) || []).length;
     const negParallelMatches = (text.match(negativeParallelismRegex) || []).length;
     const trailingParticipleMatches = (text.match(trailingParticipleRegex) || []).length;
@@ -497,8 +855,15 @@ function analyzeDocument(text, fileName = "Pasted Text") {
         secondaryBadgeClass = "status-review";
     }
 
+    // New Exploratory Layer Features
+    const aiDisclosure = detectAIDisclosureStatement(text);
+    const aiUrlIndicators = detectAIUrlIndicators(text, extraLinks);
+    const watermarkPlaceholder = getWatermarkPlaceholderStatus();
+
     return {
         fileName,
+        rawText: text,
+        extraLinks,
         entropy: entropy.toFixed(2),
         lexDiv: lexDiv.toFixed(2),
         mattr: mattr.toFixed(2),
@@ -518,29 +883,508 @@ function analyzeDocument(text, fileName = "Pasted Text") {
         totalAiSignsCount,
         secondaryClassification,
         secondaryBadgeClass,
-        isSyntheticPattern
+        isSyntheticPattern,
+        aiDisclosure,
+        aiUrlIndicators,
+        watermarkPlaceholder
     };
 }
 
-async function extractTextFromBuffer(arrayBuffer, ext) {
+// Self-contained BibTeX parser (replaces external bibtex-parse-js dependency)
+function parseBibTeXBlock(block) {
+    const headerMatch = block.match(/^@([a-zA-Z]+)\s*\{\s*([^,\s]+)\s*,([\s\S]*)\}\s*$/);
+    if (!headerMatch) return null;
+
+    const entryType = headerMatch[1].toLowerCase();
+    const citationKey = headerMatch[2].trim();
+    const body = headerMatch[3];
+    const entryTags = {};
+
+    let i = 0;
+    const len = body.length;
+    while (i < len) {
+        while (i < len && /[\s,]/.test(body[i])) i++;
+        if (i >= len) break;
+
+        let keyStart = i;
+        while (i < len && /[a-zA-Z0-9_-]/.test(body[i])) i++;
+        const fieldName = body.slice(keyStart, i).trim();
+        if (!fieldName) { i++; continue; }
+
+        while (i < len && /\s/.test(body[i])) i++;
+        if (body[i] !== '=') {
+            while (i < len && body[i] !== ',') i++;
+            continue;
+        }
+        i++; // skip '='
+        while (i < len && /\s/.test(body[i])) i++;
+
+        let value = '';
+        if (body[i] === '{') {
+            i++;
+            let depth = 1;
+            const valStart = i;
+            while (i < len && depth > 0) {
+                if (body[i] === '{') depth++;
+                else if (body[i] === '}') depth--;
+                if (depth > 0) i++;
+            }
+            value = body.slice(valStart, i).trim();
+            if (body[i] === '}') i++;
+        } else if (body[i] === '"') {
+            i++;
+            const valStart = i;
+            while (i < len && !(body[i] === '"' && body[i - 1] !== '\\')) i++;
+            value = body.slice(valStart, i).trim();
+            if (body[i] === '"') i++;
+        } else {
+            const valStart = i;
+            while (i < len && body[i] !== ',' && body[i] !== '\n') i++;
+            value = body.slice(valStart, i).trim();
+        }
+
+        if (fieldName) {
+            entryTags[fieldName.toLowerCase()] = value.replace(/\s+/g, ' ');
+        }
+    }
+
+    return {
+        entryType,
+        citationKey,
+        entryTags,
+        isPlainText: false,
+        rawBibTeX: block
+    };
+}
+
+function splitPlainTextReferences(refSectionText) {
+    const cleaned = refSectionText.replace(/\r\n/g, '\n').trim();
+    if (!cleaned) return [];
+
+    // 1. Check for blank-line separated reference blocks first
+    const blankLineBlocks = cleaned.split(/\n\s*\n/).map(b => b.replace(/\s+/g, ' ').trim()).filter(b => b.length >= 20);
+    if (blankLineBlocks.length >= 2) {
+        return blankLineBlocks;
+    }
+
+    // 2. Check for numbered reference items like [1] ... or 1. ...
+    const numberedRegex = /(?:^|\n)\s*(?:\[\d+\]|\d+\.)\s+/;
+    if (numberedRegex.test(cleaned)) {
+        const parts = cleaned.split(/(?=(?:^|\n)\s*(?:\[\d+\]|\d+\.)\s+)/).map(p => p.replace(/\s+/g, ' ').trim()).filter(p => p.length >= 20);
+        if (parts.length >= 1) return parts;
+    }
+
+    // 3. Fallback: line-by-line references (common in PDF/DOCX extraction where each citation is a paragraph)
+    const lines = cleaned.split('\n').map(l => l.trim()).filter(Boolean);
+    const merged = [];
+    const startOfRefPattern = /^(?:\[\d+\]|\d+\.\s+|[A-Z][a-zA-Z'’-]+,\s+[A-Z]\.|[A-Z][a-zA-Z'’-]+\s+et\s+al\.|[A-Z][A-Za-z0-9&\- ]{2,40}\.\s*\((?:19|20)\d{2})/;
+
+    for (const line of lines) {
+        if (merged.length === 0) {
+            merged.push(line);
+        } else if (startOfRefPattern.test(line) && merged[merged.length - 1].length >= 25) {
+            merged.push(line);
+        } else if (merged[merged.length - 1].length < 40 && !/[.!?]$/.test(merged[merged.length - 1])) {
+            merged[merged.length - 1] += ' ' + line;
+        } else if (/(?:19|20)\d{2}|doi\.org|10\.\d{4,9}\/|https?:\/\//i.test(line) && merged[merged.length - 1].length >= 40) {
+            merged.push(line);
+        } else {
+            merged[merged.length - 1] += ' ' + line;
+        }
+    }
+
+    return merged.map(m => m.replace(/\s+/g, ' ').trim()).filter(m => m.length >= 20);
+}
+
+function extractRawReferencesFromDocument(text) {
+    if (!text) return '';
+
+    // If raw BibTeX blocks exist anywhere in text, collect them
+    const bibMatches = text.match(/@[a-zA-Z]+\s*\{[\s\S]*?\n\s*\}/g);
+    if (bibMatches && bibMatches.length > 0) {
+        return bibMatches.join('\n\n');
+    }
+
+    // Otherwise locate the References / Bibliography / Works Cited section
+    const refStart = locateReferencesSectionStart(text);
+    if (refStart !== -1) {
+        const afterHeading = text.slice(refStart).replace(/^[^\n]*\n?/, '').trim();
+        // Trim off an Appendix if one appears after References
+        const appendixMatch = afterHeading.match(/\n\s*(?:appendix(?:\s+[a-z0-9]+)?|supplementary\s+material)\b/i);
+        const sectionBody = appendixMatch ? afterHeading.slice(0, appendixMatch.index).trim() : afterHeading;
+        const items = splitPlainTextReferences(sectionBody);
+        if (items.length > 0) {
+            return items.join('\n\n');
+        }
+    }
+
+    // Fallback: collect lines containing explicit DOIs
+    const doiLines = text.split('\n').map(l => l.trim()).filter(l => /10\.\d{4,9}\/[-._;()/:A-Za-z0-9]+/.test(l) && l.length >= 20);
+    if (doiLines.length > 0) {
+        return [...new Set(doiLines)].join('\n\n');
+    }
+
+    return '';
+}
+
+function parseMixedReferences(rawText) {
+    const entries = [];
+    const bibRegex = /@[a-zA-Z]+\s*\{[\s\S]*?\n\s*\}/g;
+    let lastIndex = 0;
+    let match;
+    const plainTextSegments = [];
+
+    while ((match = bibRegex.exec(rawText)) !== null) {
+        const before = rawText.slice(lastIndex, match.index).trim();
+        if (before) plainTextSegments.push(before);
+
+        const block = match[0];
+        const parsed = parseBibTeXBlock(block);
+        if (parsed) {
+            entries.push(parsed);
+        } else {
+            plainTextSegments.push(block);
+        }
+        lastIndex = match.index + block.length;
+    }
+
+    const trailing = rawText.slice(lastIndex).trim();
+    if (trailing) plainTextSegments.push(trailing);
+
+    plainTextSegments.forEach((seg, idx) => {
+        const blocks = splitPlainTextReferences(seg);
+        blocks.forEach((refText, bIdx) => {
+            const doiMatch = refText.match(/10\.\d{4,9}\/[-._;()/:A-Za-z0-9]+/);
+            const yearMatch = refText.match(/\b(19|20)\d{2}\b/);
+            const urlMatches = refText.match(/\b(?:https?:\/\/|www\.)[^\s<>"'\]\)]+/gi) || [];
+            entries.push({
+                entryType: 'misc',
+                citationKey: `ref_${idx + 1}_${bIdx + 1}`,
+                entryTags: {
+                    title: refText,
+                    ...(doiMatch ? { doi: doiMatch[0].replace(/[.,;)\]]+$/, '') } : {}),
+                    ...(yearMatch ? { year: yearMatch[0] } : {}),
+                    ...(urlMatches.length > 0 ? { url: urlMatches[0].replace(/[.,;)\]]+$/, '') } : {})
+                },
+                isPlainText: true,
+                plainText: refText,
+                rawBibTeX: null
+            });
+        });
+    });
+
+    return entries;
+}
+
+// Helper function to handle 429 Rate Limits with exponential backoff (from check-bibtex)
+async function fetchWithRetry(url, retries = 3, backoff = 1000) {
+    for (let i = 0; i < retries; i++) {
+        try {
+            const res = await fetch(url);
+            if (res.status === 429) {
+                if (i < retries - 1) {
+                    await new Promise(resolve => setTimeout(resolve, backoff * Math.pow(2, i)));
+                    continue;
+                }
+            }
+            return res;
+        } catch (err) {
+            if (i === retries - 1) throw err;
+            await new Promise(resolve => setTimeout(resolve, backoff));
+        }
+    }
+}
+
+function computeTitleTokenOverlap(inputText, crossrefTitle) {
+    if (!inputText || !crossrefTitle) return 0;
+    const stopWords = new Set(['the', 'and', 'for', 'with', 'from', 'that', 'this', 'into', 'using', 'based', 'study', 'analysis', 'of', 'in', 'on', 'to', 'a', 'an']);
+    const tokenize = (s) => s.toLowerCase().replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(w => w.length > 2 && !stopWords.has(w));
+    const inputSet = new Set(tokenize(inputText));
+    const targetTokens = tokenize(crossrefTitle);
+    if (targetTokens.length === 0) return 0;
+    let hits = 0;
+    targetTokens.forEach(t => { if (inputSet.has(t)) hits++; });
+    return hits / targetTokens.length;
+}
+
+async function checkReference(entry) {
+    const tags = entry.entryTags || {};
+    const doi = tags.DOI || tags.doi;
+    const title = tags.TITLE || tags.title;
+    const year = tags.YEAR || tags.year;
+    const rawRefBlob = entry.plainText || entry.rawBibTeX || Object.values(tags).join(' ');
+
+    const issues = [];
+    let isValid = false;
+    let externalData = null;
+
+    // Check this reference specifically for AI indicators in its URL(s)
+    const refUrlCheck = detectAIUrlIndicators(rawRefBlob);
+    const hasAiUrl = refUrlCheck.detected;
+    if (hasAiUrl) {
+        refUrlCheck.flaggedUrls.forEach(flag => {
+            issues.push({
+                severity: 'error',
+                text: `AI indicator detected in reference URL (${flag.reason}): ${flag.url}`
+            });
+        });
+    }
+
+    const politeEmail = "&mailto=bibtex.checker.app@gmail.com";
+
+    if (doi) {
+        try {
+            const res = await fetchWithRetry(`https://api.crossref.org/works/${encodeURIComponent(doi)}`);
+            if (res && res.ok) {
+                const data = await res.json();
+                externalData = data.message;
+                isValid = true;
+
+                const pubYear = externalData['published-print']?.['date-parts']?.[0]?.[0] ||
+                                externalData['published-online']?.['date-parts']?.[0]?.[0];
+                if (year && pubYear && Math.abs(pubYear - parseInt(year, 10)) > 0) {
+                    issues.push({
+                        severity: 'warn',
+                        text: `Year mismatch: citation lists ${year}, Crossref records ${pubYear}.`
+                    });
+                }
+                if (entry.isPlainText) {
+                    issues.unshift({
+                        severity: 'info',
+                        text: 'Parsed from plain-text reference and verified via DOI.'
+                    });
+                }
+            } else {
+                issues.push({
+                    severity: 'error',
+                    text: `DOI lookup failed (HTTP ${res ? res.status : 'Network Error'}): DOI may be invalid, hallucinated, or rate-limited.`
+                });
+            }
+        } catch (err) {
+            issues.push({
+                severity: 'error',
+                text: 'Network error checking DOI against Crossref API.'
+            });
+        }
+    } else if (title) {
+        try {
+            const cleanTitle = title.replace(/[{}]/g, '').slice(0, 300);
+            const searchUrl = `https://api.crossref.org/works?query.bibliographic=${encodeURIComponent(cleanTitle)}&rows=1${politeEmail}`;
+            const res = await fetchWithRetry(searchUrl);
+
+            if (res && res.ok) {
+                const data = await res.json();
+                const items = data.message?.items;
+
+                if (items && items.length > 0) {
+                    const match = items[0];
+                    const matchedTitle = Array.isArray(match.title) ? match.title[0] : (match.title || '');
+                    const overlap = computeTitleTokenOverlap(cleanTitle, matchedTitle);
+
+                    if (overlap >= 0.45) {
+                        isValid = true;
+                        externalData = match;
+
+                        const pubYear = match['published-print']?.['date-parts']?.[0]?.[0] ||
+                                        match['published-online']?.['date-parts']?.[0]?.[0];
+                        if (year && pubYear && parseInt(year, 10) !== pubYear) {
+                            issues.push({
+                                severity: 'warn',
+                                text: `Year mismatch: citation lists ${year}, Crossref records ${pubYear}.`
+                            });
+                        }
+                        issues.unshift({
+                            severity: 'info',
+                            text: entry.isPlainText
+                                ? 'Matched via Crossref bibliographic search (no DOI in citation).'
+                                : 'Verified via Crossref title search (missing DOI in BibTeX).'
+                        });
+                    } else {
+                        issues.push({
+                            severity: 'error',
+                            text: `No close Crossref publication match found (top candidate "${matchedTitle || 'Untitled'}" had low title overlap — manual verification recommended).`
+                        });
+                    }
+                } else {
+                    issues.push({
+                        severity: 'error',
+                        text: 'No matching publication found via Crossref search, and no DOI provided.'
+                    });
+                }
+            } else {
+                issues.push({
+                    severity: 'error',
+                    text: `Crossref search failed (HTTP ${res ? res.status : 'Network Error'}).`
+                });
+            }
+        } catch (err) {
+            issues.push({
+                severity: 'error',
+                text: 'Error executing Crossref bibliographic search (network or CORS restriction).'
+            });
+        }
+    } else {
+        issues.push({
+            severity: 'error',
+            text: 'Entry lacks both a DOI and a Title, making automated verification impossible.'
+        });
+    }
+
+    return { isValid, issues, externalData, hasAiUrl };
+}
+
+function toggleRefEditor() {
+    const box = document.getElementById('refEditBox');
+    if (!box) return;
+    box.style.display = box.style.display === 'block' ? 'none' : 'block';
+}
+
+async function runSingleDocReferenceValidation() {
+    const textarea = document.getElementById('extractedRefsInput');
+    const progressEl = document.getElementById('refProgressBar');
+    const summaryEl = document.getElementById('refSummaryStrip');
+    const listEl = document.getElementById('refResultsList');
+    const runBtn = document.getElementById('validateRefsBtn');
+
+    if (!textarea || !progressEl || !listEl || !runBtn) return;
+
+    const rawText = textarea.value.trim();
+    if (!rawText) {
+        const box = document.getElementById('refEditBox');
+        if (box) box.style.display = 'block';
+        listEl.innerHTML = `<div class="snippet-item alert-item">No references were automatically detected in this document. Paste BibTeX or plain-text references into the box above (separated by blank lines) and click <strong>Validate References via Crossref</strong> again.</div>`;
+        return;
+    }
+
+    const entries = parseMixedReferences(rawText);
+    if (entries.length === 0) {
+        listEl.innerHTML = `<div class="snippet-item alert-item">Could not parse individual reference entries. Separate each citation with a blank line or use BibTeX format.</div>`;
+        return;
+    }
+
+    runBtn.disabled = true;
+    progressEl.style.display = 'block';
+    progressEl.textContent = `Checking references against Crossref API: 0 / ${entries.length}...`;
+    summaryEl.innerHTML = '';
+    listEl.innerHTML = '';
+
+    let validClean = 0;
+    let validWarn = 0;
+    let invalidCount = 0;
+    let aiUrlRefCount = 0;
+
+    for (let i = 0; i < entries.length; i++) {
+        const entry = entries[i];
+        progressEl.textContent = `Checking references against Crossref API: ${i + 1} / ${entries.length}...`;
+
+        const result = await checkReference(entry);
+        const hasWarnOrErr = result.issues.some(iss => iss.severity === 'warn' || iss.severity === 'error');
+        if (result.hasAiUrl) aiUrlRefCount++;
+
+        if (result.isValid && !hasWarnOrErr) validClean++;
+        else if (result.isValid) validWarn++;
+        else invalidCount++;
+
+        const badgeClass = (result.isValid && !hasWarnOrErr)
+            ? 'status-normal'
+            : (result.isValid ? 'status-warning' : 'status-danger');
+        const badgeText = (result.isValid && !hasWarnOrErr)
+            ? 'Verified'
+            : (result.isValid ? 'Verified w/ Warnings' : 'Unverified / Check');
+
+        const displayTitle = (result.externalData && result.externalData.title)
+            ? (Array.isArray(result.externalData.title) ? result.externalData.title[0] : result.externalData.title)
+            : (entry.entryTags?.title || entry.plainText || 'Untitled Reference');
+
+        const issuesHtml = result.issues.length > 0
+            ? `<ul class="ref-issues-list">${result.issues.map(iss => `<li class="issue-${iss.severity}">${escapeHtml(iss.text)}</li>`).join('')}</ul>`
+            : '';
+
+        const doiHtml = (result.externalData && result.externalData.DOI)
+            ? `<div class="ref-doi-line">Verified Crossref DOI: <a href="https://doi.org/${encodeURIComponent(result.externalData.DOI)}" target="_blank" rel="noopener noreferrer">${escapeHtml(result.externalData.DOI)}</a></div>`
+            : '';
+
+        const cardHtml = `
+            <div class="ref-card">
+                <div class="ref-card-header">
+                    <div class="ref-card-title">#${i + 1}: ${escapeHtml(displayTitle.length > 220 ? displayTitle.slice(0, 217) + '...' : displayTitle)}</div>
+                    <span class="status-badge ${badgeClass}">${badgeText}</span>
+                </div>
+                ${issuesHtml}
+                ${doiHtml}
+            </div>
+        `;
+        listEl.insertAdjacentHTML('beforeend', cardHtml);
+
+        // Polite 350ms delay between requests to respect Crossref rate limits
+        if (i < entries.length - 1) {
+            await new Promise(resolve => setTimeout(resolve, 350));
+        }
+    }
+
+    progressEl.textContent = `Reference validation complete (${entries.length} checked).`;
+    summaryEl.innerHTML = `
+        <span class="status-badge status-normal">Verified: ${validClean}</span>
+        <span class="status-badge status-warning">Warnings: ${validWarn}</span>
+        <span class="status-badge status-danger">Unverified / Flagged: ${invalidCount}</span>
+        ${aiUrlRefCount > 0 ? `<span class="status-badge status-danger">AI URL Flags: ${aiUrlRefCount}</span>` : ''}
+    `;
+    runBtn.disabled = false;
+}
+
+async function extractDocxHyperlinks(arrayBuffer) {
+    const links = [];
+    if (!window.JSZip) return links;
+    try {
+        const zip = await JSZip.loadAsync(arrayBuffer);
+        const relFiles = Object.keys(zip.files).filter(name => name.startsWith('word/_rels/') && name.endsWith('.rels'));
+        for (const relPath of relFiles) {
+            const xml = await zip.files[relPath].async('string');
+            const targetRegex = /Target="(https?:\/\/[^"]+)"/gi;
+            let m;
+            while ((m = targetRegex.exec(xml)) !== null) {
+                const decoded = m[1].replace(/&amp;/g, '&');
+                links.push({ url: decoded, location: 'DOCX Embedded Hyperlink' });
+            }
+        }
+    } catch (err) {
+        // Non-fatal: continue with raw text extraction
+    }
+    return links;
+}
+
+async function extractDocumentDataFromBuffer(arrayBuffer, ext) {
     if (ext === 'txt') {
         const decoder = new TextDecoder('utf-8');
-        return decoder.decode(arrayBuffer);
+        return { text: decoder.decode(arrayBuffer), links: [] };
     } else if (ext === 'docx') {
         if (!window.mammoth) throw new Error("Mammoth library failed to load.");
         const result = await mammoth.extractRawText({ arrayBuffer: arrayBuffer });
-        return result.value;
+        const links = await extractDocxHyperlinks(arrayBuffer);
+        return { text: result.value, links };
     } else if (ext === 'pdf') {
         if (!window.pdfjsLib) throw new Error("PDF.js library failed to load.");
         const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
         let extractedText = "";
+        const links = [];
         for (let i = 1; i <= pdf.numPages; i++) {
             const page = await pdf.getPage(i);
             const content = await page.getTextContent();
             const pageText = content.items.map(item => item.str).join(" ");
             extractedText += pageText + "\n";
+
+            try {
+                const annotations = await page.getAnnotations();
+                annotations.forEach(ann => {
+                    if (ann && ann.url) {
+                        links.push({ url: ann.url, location: `PDF Link (Page ${i})` });
+                    }
+                });
+            } catch (annErr) {
+                // Ignore annotation extraction errors on individual pages
+            }
         }
-        return extractedText;
+        return { text: extractedText, links };
     }
     throw new Error(`Unsupported file type: .${ext}`);
 }
@@ -579,8 +1423,8 @@ async function processZipArchive(zipFile) {
 
         try {
             const arrayBuffer = await entry.async('arraybuffer');
-            const text = await extractTextFromBuffer(arrayBuffer, ext);
-            const res = analyzeDocument(text, fileName);
+            const extracted = await extractDocumentDataFromBuffer(arrayBuffer, ext);
+            const res = analyzeDocument(extracted.text, fileName, extracted.links);
             res.studentName = studentName;
             results.push(res);
         } catch (err) {
@@ -599,18 +1443,18 @@ async function processInput() {
     const errorDiv = document.getElementById('errorMessage');
     errorDiv.innerText = "";
     errorDiv.style.display = "none";
-    
+
     const pastedText = document.getElementById('textInput').value.trim();
     const fileInput = document.getElementById('fileInput');
-    
+
     try {
         if (pastedText.length > 0) {
-            const res = analyzeDocument(pastedText, "Pasted Text");
+            const res = analyzeDocument(pastedText, "Pasted Text", []);
             renderCard(res);
         } else if (fileInput.files.length > 0) {
             const file = fileInput.files[0];
             const ext = file.name.split('.').pop().toLowerCase();
-            
+
             if (ext === 'zip') {
                 const batchData = await processZipArchive(file);
                 renderBatchMatrix(batchData);
@@ -618,8 +1462,8 @@ async function processInput() {
             }
 
             const arrayBuffer = await file.arrayBuffer();
-            const textToAnalyze = await extractTextFromBuffer(arrayBuffer, ext);
-            const res = analyzeDocument(textToAnalyze, file.name);
+            const extracted = await extractDocumentDataFromBuffer(arrayBuffer, ext);
+            const res = analyzeDocument(extracted.text, file.name, extracted.links);
             renderCard(res);
         } else {
             throw new Error("Please paste text into the box or select a file to analyze.");
@@ -643,12 +1487,51 @@ function renderCard(res) {
         activeChart = null;
     }
 
+    currentSingleDocState = res;
     const syntheticClass = res.isSyntheticPattern ? `metric-value below-threshold` : `metric-value`;
+
+    // 1. AI Use Disclosure HTML
+    const disclosureBadge = res.aiDisclosure.detected
+        ? `<span class="status-badge status-info">Disclosure Statement Detected (${res.aiDisclosure.matches.length})</span>`
+        : `<span class="status-badge status-muted">None Detected</span>`;
+
+    const disclosureMatchesHtml = res.aiDisclosure.detected
+        ? `<ul class="snippet-list">${res.aiDisclosure.matches.map(m => `
+            <li class="snippet-item">
+                <span class="snippet-tag">${escapeHtml(m.category)}</span>
+                "${escapeHtml(m.excerpt)}"
+            </li>
+          `).join('')}</ul>`
+        : '';
+
+    // 2. AI URL Indicators HTML
+    const aiUrlBadge = res.aiUrlIndicators.detected
+        ? `<span class="status-badge status-danger">${res.aiUrlIndicators.flaggedUrls.length} AI URL Indicator(s) Flagged</span>`
+        : `<span class="status-badge status-normal">No AI URL Indicators Found (${res.aiUrlIndicators.totalUrlsScanned} URLs scanned)</span>`;
+
+    const aiUrlListHtml = res.aiUrlIndicators.detected
+        ? `<ul class="snippet-list">${res.aiUrlIndicators.flaggedUrls.map(item => `
+            <li class="snippet-item alert-item">
+                <span class="snippet-tag danger-tag">${escapeHtml(item.location)}</span>
+                <strong>${escapeHtml(item.reason)}:</strong> <code>${escapeHtml(item.url)}</code>
+            </li>
+          `).join('')}</ul>`
+        : '';
+
+    // 3. Extracted references preview count
+    const extractedRefsText = extractRawReferencesFromDocument(res.rawText);
+    const detectedRefEntries = extractedRefsText ? parseMixedReferences(extractedRefsText) : [];
+    const detectedRefCountLabel = detectedRefEntries.length > 0
+        ? `<span class="status-badge status-info">${detectedRefEntries.length} Reference(s) Extracted — Ready to Verify</span>`
+        : `<span class="status-badge status-muted">No References Auto-Detected (Manual Paste Available)</span>`;
+
+    // 4. Watermark Placeholder HTML
+    const wm = res.watermarkPlaceholder;
 
     const html = `
         <div class="results-card">
             <div class="card-header">
-                <h2>Stylometric Profile: ${res.fileName}</h2>
+                <h2>Stylometric Profile: ${escapeHtml(res.fileName)}</h2>
                 <span class="status-badge ${res.statusClass}">${res.verdict}</span>
             </div>
 
@@ -659,7 +1542,7 @@ function renderCard(res) {
             </div>
 
             <div class="section-title">Physical Stylometric Features</div>
-            
+
             <div class="metric-row">
                 <div class="metric-label">Sentence Length Variance (Sentence_Var): <span class="${checkThreshold(res.sentVar, 50, 'below')}">${res.sentVar} words²</span></div>
                 <div class="metric-explanation">Quantifies clausal cadence and structural variance. Normal threshold expected > 50.0 words².</div>
@@ -672,14 +1555,14 @@ function renderCard(res) {
 
             <div class="metric-row">
                 <div class="metric-label">
-                    Zipfian Linearity (R²): <span class="${checkThreshold(res.zipfFit, 0.85, 'below')}">${res.zipfFit}</span> | 
+                    Zipfian Linearity (R²): <span class="${checkThreshold(res.zipfFit, 0.85, 'below')}">${res.zipfFit}</span> |
                     Moving-Average TTR (MATTR100): <span class="${checkThreshold(res.mattr, 0.65, 'below')}">${res.mattr}</span>
                 </div>
                 <div class="metric-explanation">Measures word frequency rank scaling (R² > 0.85 expected) and lexical diversity over a sliding window (W=100, expected > 0.65).</div>
             </div>
 
             <div class="section-title" style="background-color: #fff3cd; color: #856404; border-top: 1px solid #ffeeba;">Exploratory Synthetic Compression Indicators</div>
-            
+
             <div class="metric-row" style="background-color: #fffdf5;">
                 <div class="metric-label">
                     Synthetic Compression Signature Match: <span class="${syntheticClass}">${res.isSyntheticPattern ? "Matched Pattern (Potential AI Signature)" : "Standard Technical Distribution"}</span>
@@ -691,7 +1574,7 @@ function renderCard(res) {
 
             <div class="metric-row" style="background-color: #fffdf5;">
                 <div class="metric-label">
-                    Em-Dash Count (—/--): <span class="metric-value">${res.emDashes}</span> | 
+                    Em-Dash Count (—/--): <span class="metric-value">${res.emDashes}</span> |
                     Readability Compression (FRE): <span class="${syntheticClass}">${res.fleschEase} / 100</span>
                 </div>
                 <div class="metric-explanation">Tracks punctuation formatting habits and extreme readability compression associated with model-generated technical summaries.</div>
@@ -702,7 +1585,65 @@ function renderCard(res) {
                     Wikipedia AI Writing Signs Analysis: <span class="metric-value">${res.totalAiSignsCount} potential trope matches detected</span>
                 </div>
                 <div class="metric-explanation">
-                    Scans text for stylistic tropes and phrasing patterns cataloged in reference community guides (e.g., <em>Wikipedia: Signs of AI writing</em>), including inflated symbolism/buzzwords (*testament, vital role, delve*), negative parallelisms (*"not just X, but Y"*), and superficial trailing participial modifiers (*"highlighting, ensuring"*). <strong>Note: These are only potential signs and stylistic tropes; they do not constitute definitive proof of AI authorship.</strong>
+                    Scans text for stylistic tropes and phrasing patterns cataloged in reference community guides (e.g., <em>Wikipedia: Signs of AI writing</em>), including inflated symbolism/buzzwords (<em>testament, vital role, delve</em>), negative parallelisms (<em>"not just X, but Y"</em>), and superficial trailing participial modifiers (<em>"highlighting, ensuring"</em>). <strong>Note: These are only potential signs and stylistic tropes; they do not constitute definitive proof of AI authorship.</strong>
+                </div>
+            </div>
+
+            <div class="metric-row" style="background-color: #fffdf5;">
+                <div class="metric-label">
+                    AI Use Disclosure Statement: ${disclosureBadge}
+                </div>
+                <div class="metric-explanation">
+                    Scans the document for explicit AI disclosure headings, transparency acknowledgments, or author statements declaring generative AI use or non-use. Detecting a disclosure statement is informational and supports course policy compliance review.
+                </div>
+                ${disclosureMatchesHtml}
+            </div>
+
+            <div class="metric-row" style="background-color: #fffdf5;">
+                <div class="metric-label">
+                    Reference &amp; Document URL AI Indicator Scan: ${aiUrlBadge}
+                </div>
+                <div class="metric-explanation">
+                    Inspects visible URLs (in both the References section and body text) as well as embedded DOCX/PDF hyperlinks for AI referral tags (e.g., <code>utm_source=chatgpt.com</code>, <code>ref=perplexity</code>) and direct links to generative AI platforms (ChatGPT/OpenAI, Claude, Gemini, Perplexity, Copilot, DeepSeek, Grok, etc.).
+                </div>
+                ${aiUrlListHtml}
+            </div>
+
+            <div class="metric-row" style="background-color: #fffdf5;">
+                <div class="metric-label">
+                    Reference Validation (Crossref API — Per-Document): ${detectedRefCountLabel}
+                </div>
+                <div class="metric-explanation">
+                    Verifies BibTeX and plain-text references against the Crossref bibliographic database via DOI lookup or bibliographic title search (flagging missing/invalid DOIs, year mismatches, unverified citations, and AI URLs).
+                </div>
+                <div class="api-privacy-note">
+                    <strong>External API Notice (Non-FERPA Action):</strong> Clicking <em>Validate References via Crossref</em> sends only the extracted citation strings and DOIs below to the public Crossref API. Do not include student names or PII inside the reference box.
+                </div>
+                <div class="inline-action-bar">
+                    <button type="button" id="validateRefsBtn" class="secondary-btn" onclick="runSingleDocReferenceValidation()">Validate References via Crossref</button>
+                    <button type="button" class="ghost-btn" onclick="toggleRefEditor()">View / Edit Extracted References (${detectedRefEntries.length})</button>
+                </div>
+                <div id="refEditBox" class="ref-edit-box">
+                    <label for="extractedRefsInput" style="font-size: 12.5px; margin-bottom: 4px;">Extracted References (BibTeX or plain-text citations separated by blank lines):</label>
+                    <textarea id="extractedRefsInput" placeholder="Paste or edit BibTeX entries or plain-text references separated by a blank line...">${escapeHtml(extractedRefsText)}</textarea>
+                </div>
+                <div id="refProgressBar" class="ref-progress-bar"></div>
+                <div id="refSummaryStrip" class="ref-summary-strip"></div>
+                <div id="refResultsList" class="ref-results-list"></div>
+            </div>
+
+            <div class="metric-row" style="background-color: #fffdf5;">
+                <div class="metric-label">
+                    AI Watermark Detection: <span class="status-badge status-muted">${escapeHtml(wm.status)}</span>
+                </div>
+                <div class="metric-explanation">
+                    Reserved hook for future cryptographic and statistical watermark verification. No watermark check is currently executed on submitted text.
+                </div>
+                <div class="watermark-placeholder-box">
+                    <div>
+                        <strong>Planned Capabilities:</strong> ${wm.plannedChecks.map(c => escapeHtml(c)).join(' · ')}
+                    </div>
+                    <span class="status-badge status-muted">Coming Soon</span>
                 </div>
             </div>
 
@@ -719,7 +1660,7 @@ function renderCard(res) {
 
             <div class="metric-row">
                 <div class="metric-label">
-                    Shannon Character Entropy (H): <span class="${checkThreshold(res.entropy, 4.0, 'below')}">${res.entropy} bits</span> | 
+                    Shannon Character Entropy (H): <span class="${checkThreshold(res.entropy, 4.0, 'below')}">${res.entropy} bits</span> |
                     Grade Level (FKGL): <span class="metric-value">Grade ${res.gradeLevel}</span>
                 </div>
                 <div class="metric-explanation">Character entropy captures information density per symbol (expected > 4.0).</div>
@@ -727,7 +1668,7 @@ function renderCard(res) {
 
             <div class="metric-row">
                 <div class="metric-label">
-                    Nominalization Ratio: <span class="${checkThreshold(res.nomRatio, 25, 'above')}">${res.nomRatio}%</span> | 
+                    Nominalization Ratio: <span class="${checkThreshold(res.nomRatio, 25, 'above')}">${res.nomRatio}%</span> |
                     Passive Voice Ratio: <span class="${checkThreshold(res.passiveRatio, 35, 'above')}">${res.passiveRatio}%</span>
                 </div>
                 <div class="metric-explanation">Measures abstract noun derivations and passive verb constructions characteristic of formal academic registers.</div>
@@ -739,19 +1680,24 @@ function renderCard(res) {
 
 function renderBatchMatrix(batchData) {
     const { results, skipped } = batchData;
+    currentSingleDocState = null;
 
     let skippedNotice = '';
     if (skipped.length > 0) {
         skippedNotice = `
             <div style="margin-top: 15px; font-size: 13px; color: #666;">
-                <strong>Skipped / Unreadable Files (${skipped.length}):</strong> 
-                ${skipped.map(s => `${s.studentName} (${s.fileName})`).join(', ')}
+                <strong>Skipped / Unreadable Files (${skipped.length}):</strong>
+                ${skipped.map(s => `${escapeHtml(s.studentName)} (${escapeHtml(s.fileName)})`).join(', ')}
             </div>
         `;
     }
 
     const html = `
         <div class="batch-summary-container">
+            <div class="batch-ref-notice">
+                <strong>Moodle ZIP Batch Notice — Reference Validation Excluded:</strong> Automated Crossref reference validation is intentionally omitted from Moodle ZIP batch summaries to preserve 100% client-side FERPA batch processing and respect external API rate limits. <strong>If you want to run Reference Validation, please upload or paste each paper individually on a per-document basis.</strong> (Client-side AI Disclosure and AI URL indicator scans are still included below.)
+            </div>
+
             <div class="chart-card">
                 <h3>Total Score Distribution Histogram (${results.length} Documents Processed)</h3>
                 <div style="max-height: 260px; position: relative;">
@@ -760,7 +1706,7 @@ function renderBatchMatrix(batchData) {
             </div>
 
             <div>
-                <h3 style="color: var(--utica-blue); margin-bottom: 10px;">Submission Score Matrix & Compression Indicators</h3>
+                <h3 style="color: var(--utica-blue); margin-bottom: 10px;">Submission Score Matrix &amp; Compression Indicators</h3>
                 <div class="matrix-table-wrapper">
                     <table class="matrix-table">
                         <thead>
@@ -772,6 +1718,8 @@ function renderBatchMatrix(batchData) {
                                 <th>Secondary Classification</th>
                                 <th>Synthetic Match?</th>
                                 <th>AI Tropes</th>
+                                <th>AI Disclosure</th>
+                                <th>AI URL Flags</th>
                                 <th>Sentence Var (σ²)</th>
                                 <th>Flesch Ease</th>
                                 <th>Em-Dashes</th>
@@ -781,13 +1729,15 @@ function renderBatchMatrix(batchData) {
                         <tbody>
                             ${results.map(r => `
                                 <tr>
-                                    <td><strong>${r.studentName}</strong></td>
-                                    <td>${r.fileName}</td>
+                                    <td><strong>${escapeHtml(r.studentName)}</strong></td>
+                                    <td>${escapeHtml(r.fileName)}</td>
                                     <td><strong>${r.totalScore} / 100</strong></td>
                                     <td><span class="status-badge ${r.statusClass}">${r.verdict}</span></td>
                                     <td><span class="status-badge ${r.secondaryBadgeClass}">${r.secondaryClassification}</span></td>
                                     <td>${r.isSyntheticPattern ? '<span style="color: #E85523; font-weight: bold;">Matched</span>' : 'Standard'}</td>
                                     <td>${r.totalAiSignsCount}</td>
+                                    <td>${r.aiDisclosure.detected ? '<span class="status-badge status-info">Detected</span>' : 'None'}</td>
+                                    <td>${r.aiUrlIndicators.detected ? `<span class="status-badge status-danger">${r.aiUrlIndicators.flaggedUrls.length} Flagged</span>` : 'None'}</td>
                                     <td>${r.sentVar}</td>
                                     <td>${r.fleschEase}</td>
                                     <td>${r.emDashes}</td>
